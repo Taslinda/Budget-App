@@ -17,7 +17,10 @@ import type { JwtPayload } from '../auth/auth.types';
 import { CreateWalletDto } from './dto/create-wallet.dto';
 import { UpdateWalletDto } from './dto/update-wallet.dto';
 import { WalletsService } from './wallets.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('wallets')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('wallets')
 export class WalletController {
