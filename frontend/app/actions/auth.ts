@@ -17,7 +17,7 @@ export async function login(
     return { error: "Email and password are required.", email };
   }
 
-  const result = await apiFetch<{ accesToken: string }>("/auth/login", {
+  const result = await apiFetch<{ accessToken: string }>("/auth/login", {
     method: "POST",
     body: { email, password },
     auth: false,
@@ -27,7 +27,7 @@ export async function login(
     return { error: result.message, email };
   }
 
-  await setSessionToken(result.data.accesToken);
+  await setSessionToken(result.data.accessToken);
   redirect("/dashboard");
 }
 

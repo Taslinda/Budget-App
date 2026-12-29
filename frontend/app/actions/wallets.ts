@@ -47,7 +47,7 @@ export async function updateWallet(
     return { error: "Name must be at most 50 characters.", name };
   }
 
-  const result = await apiFetch("/wallets/${encodeURIComponent(id)}", {
+  const result = await apiFetch(`/wallets/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: { name },
   });
@@ -66,7 +66,7 @@ export async function deleteWallet(
 ): Promise<WalletFormState> {
   const id = String(formData.get("id") ?? "");
 
-  const result = await apiFetch("/wallets/${encodeURIComponent(id)}", {
+  const result = await apiFetch(`/wallets/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 

@@ -5,7 +5,6 @@ import { PrismaService } from '../prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { ListTransactionsQueryDto } from './dto/list-transaction-query.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
-import { unwatchFile } from 'fs';
 
 const transactionInclude = {
   wallet: { select: { id: true, name: true } },
@@ -55,6 +54,105 @@ export class TransactionsService {
       throw new NotFoundException('Transaction not found');
     }
     return transaction;
+  }
+
+  async getDashboardSummary(userId: string) {
+    const now = new Date();
+
+    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    const previousMonthStart = new Date(
+      now.getFullYear(),
+      now.getMonth() - 1,
+      1,
+    );
+
+    const [
+      income,
+      expense,
+      incomeThisMonth,
+      incomeLastMonth,
+      expenseThisMonth,
+      expenseLastMonth,
+      transactionCount,
+      walletCount,
+      recentTransactions,
+    ] = await Promise.all([
+      this.prisma.transaction.aggregate({
+        where: { userId, type: 'INCOME' },
+        _sum: { amount: true },
+      }),
+
+      this.prisma.transaction.aggregate({
+        where: { userId, type: 'EXPENSE' },
+        _sum: { amount: true },
+      }),
+
+      this.prisma.transaction.aggregate({
+        where: {
+          userId,
+          type: 'INCOME',
+          date: { gte: currentMonthStart, lt: nextMonthStart },
+        },
+        _sum: { amount: true },
+      }),
+
+      this.prisma.transaction.aggregate({
+        where: {
+          userId,
+          type: 'INCOME',
+          date: { gte: previousMonthStart, lt: currentMonthStart },
+        },
+        _sum: { amount: true },
+      }),
+
+      this.prisma.transaction.aggregate({
+        where: {
+          userId,
+          type: 'EXPENSE',
+          date: { gte: currentMonthStart, lt: nextMonthStart },
+        },
+        _sum: { amount: true },
+      }),
+
+      this.prisma.transaction.aggregate({
+        where: {
+          userId,
+          type: 'EXPENSE',
+          date: { gte: previousMonthStart, lt: currentMonthStart },
+        },
+        _sum: { amount: true },
+      }),
+
+      this.prisma.transaction.count({ where: { userId } }),
+
+      this.prisma.wallet.count({ where: { userId } }),
+
+      this.prisma.transaction.findMany({
+        where: { userId },
+        include: transactionInclude,
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        take: 5,
+      }),
+    ]);
+
+    return {
+      totalIncome: Number(income._sum.amount ?? 0),
+      totalExpense: Number(expense._sum.amount ?? 0),
+      totalBalance:
+        Number(income._sum.amount ?? 0) - Number(expense._sum.amount ?? 0),
+
+      incomeThisMonth: Number(incomeThisMonth._sum.amount ?? 0),
+      incomeLastMonth: Number(incomeLastMonth._sum.amount ?? 0),
+      expenseThisMonth: Number(expenseThisMonth._sum.amount ?? 0),
+      expenseLastMonth: Number(expenseLastMonth._sum.amount ?? 0),
+
+      totalTransactions: transactionCount,
+      totalWallets: walletCount,
+      recentTransactions,
+    };
   }
 
   async create(userId: string, dto: CreateTransactionDto) {

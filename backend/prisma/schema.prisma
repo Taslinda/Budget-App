@@ -1,7 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// This is your Prisma schema file
 
 generator client {
   provider     = "prisma-client"
@@ -18,16 +15,38 @@ enum TransactionType {
   EXPENSE
 }
 
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum GoalContributionSource {
+  TRANSACTION
+  MANUAL
+}
+
+enum InvestmentType {
+  STOCK
+  MUTUAL_FUND
+  BOND
+  GOLD
+  OTHER
+}
+
 model User {
-  id           String        @id @default(uuid())
-  email        String        @unique
+  id           String   @id @default(uuid())
+  email        String   @unique
   name         String
   passwordHash String
-  createdAt    DateTime      @default(now())
-  wallets      Wallet[]
-  categories   Category[]
-  transactions Transaction[]
-  budgets      Budget[]
+  createdAt    DateTime @default(now())
+
+  wallets        Wallet[]
+  categories     Category[]
+  transactions   Transaction[]
+  budgets        Budget[]
+  financialGoals FinancialGoal[]
+  investments    Investment[]
 }
 
 model Wallet {
@@ -36,6 +55,8 @@ model Wallet {
   userId       String
   user         User          @relation(fields: [userId], references: [id])
   transactions Transaction[]
+
+  @@index([userId])
 }
 
 model Category {
@@ -46,6 +67,8 @@ model Category {
   user        User            @relation(fields: [userId], references: [id])
   transaction Transaction[]
   budgets     Budget[]
+
+  @@index([userId])
 }
 
 model Transaction {
@@ -57,20 +80,99 @@ model Transaction {
   walletId   String
   categoryId String
   userId     String
-  wallet     Wallet          @relation(fields: [walletId], references: [id])
-  category   Category        @relation(fields: [categoryId], references: [id])
-  user       User            @relation(fields: [userId], references: [id])
-  createdAt  DateTime        @default(now())
+
+  wallet   Wallet   @relation(fields: [walletId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  goalContribution GoalContribution?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([date])
 }
 
 model Budget {
-  id         String   @id @default(uuid())
+  id         String  @id @default(uuid())
   month      String
-  limit      Decimal  @db.Decimal(18, 2)
+  limit      Decimal @db.Decimal(18, 2)
   categoryId String
   userId     String
-  category   Category @relation(fields: [categoryId], references: [id])
-  user       User     @relation(fields: [userId], references: [id])
+
+  category Category @relation(fields: [categoryId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
 
   @@unique([userId, categoryId, month])
+}
+
+model FinancialGoal {
+  id           String     @id @default(uuid())
+  name         String
+  description  String?
+  targetAmount Decimal    @db.Decimal(18, 2)
+  startDate    DateTime
+  targetDate   DateTime?
+  status       GoalStatus @default(ACTIVE)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  contributions GoalContribution[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model GoalContribution {
+  id     String                 @id @default(uuid())
+  amount Decimal                @db.Decimal(18, 2)
+  date   DateTime
+  note   String?
+  source GoalContributionSource
+
+  goalId String
+  goal   FinancialGoal @relation(fields: [goalId], references: [id])
+
+  transactionId String?      @unique
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([goalId, date])
+}
+
+model Investment {
+  id              String         @id @default(uuid())
+  platform        String
+  name            String
+  type            InvestmentType
+  investedCapital Decimal        @db.Decimal(18, 2)
+  startDate       DateTime
+  notes           String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  valuations InvestmentValuation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model InvestmentValuation {
+  id           String   @id @default(uuid())
+  currentValue Decimal  @db.Decimal(18, 2)
+  recordedAt   DateTime
+
+  investmentId String
+  investment   Investment @relation(fields: [investmentId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([investmentId, recordedAt])
 }

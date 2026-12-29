@@ -1,4 +1,3 @@
-import { from } from 'rxjs';
 import {
   Body,
   Controller,
@@ -28,6 +27,11 @@ import { TransactionsService } from './transactions.service';
 @Controller('transactions')
 export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
+
+  @Get('summary')
+  getDashboardSummary(@CurrentUser() user: JwtPayload) {
+    return this.transactionsService.getDashboardSummary(user.sub);
+  }
 
   @Get()
   findAll(

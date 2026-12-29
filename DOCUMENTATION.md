@@ -41,7 +41,7 @@ APP DOCUMENTATION
 Tahap Isi Status
 0 Setup proyek, Docker, Git Selesai
 1 Prisma dan tabel database Selesai
-2 Autentikasi (register, login, JWT) Sedang dikerjakan
+2 Autentikasi (register, login, JWT)  
 3 CRUD wallet dan category Berikutnya
 4 Transaksi, budget, dan laporan Setelahnya
 5 Tampilan frontend Setelahnya
